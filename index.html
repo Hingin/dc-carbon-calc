@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#0f6b4f" />
+<title>能源碳排放计算器</title>
+<style>
+  :root{
+    --bg:#eef2f7; --card:#fff; --ink:#0f1b2d; --ink2:#46556b; --ink3:#8494a8;
+    --line:#dfe6ef; --brand:#0f6b4f; --brand2:#159470; --soft:#e8f5f0; --r:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:radial-gradient(900px 340px at 10% -8%, #d9efe6 0%, rgba(217,239,230,0) 62%), var(--bg);
+    color:var(--ink); font-size:15px; line-height:1.6;
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:calc(28px + env(safe-area-inset-bottom));
+  }
+
+  header{
+    position:sticky; top:0; z-index:20;
+    background:rgba(255,255,255,.93); backdrop-filter:saturate(180%) blur(12px);
+    border-bottom:1px solid var(--line); padding:10px 14px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .logo{
+    width:34px;height:34px;flex:0 0 auto;border-radius:9px;
+    background:linear-gradient(140deg,#0f6b4f,#159470);
+    color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;
+  }
+  .ttl{display:flex;flex-direction:column;min-width:0;}
+  .ttl h1{margin:0;font-size:16px;font-weight:700;white-space:nowrap;}
+  .ttl span{font-size:11px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .now{margin-left:auto;text-align:right;line-height:1.15;flex:0 0 auto;}
+  .now b{display:block;font-size:19px;font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums;letter-spacing:-.4px;}
+  .now i{font-style:normal;font-size:10.5px;color:var(--ink3);}
+
+  main{max-width:1060px;margin:0 auto;padding:14px;}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
+  .grid > *{min-width:0;}
+  @media (min-width:920px){
+    .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;}
+    .c-in{grid-column:1;grid-row:1;}
+    .c-res{grid-column:2;grid-row:1;}
+    .c-detail{grid-column:2;grid-row:2;}
+    .c-step{grid-column:2;grid-row:3;}
+    .c-note{grid-column:1;grid-row:2;}
+  }
+
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:14px;box-shadow:0 1px 2px rgba(15,27,45,.05),0 6px 20px rgba(15,27,45,.05);
+  }
+  .card h2{margin:0 0 12px;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:7px;}
+  .card h2::before{content:"";width:3px;height:13px;border-radius:2px;background:linear-gradient(var(--brand),var(--brand2));}
+  .hint{margin-left:auto;font-size:11px;color:var(--ink3);font-weight:400;}
+
+  /* 能源输入行 */
+  .erow{display:grid;grid-template-columns:74px minmax(0,1fr) 92px;gap:8px;align-items:end;margin-bottom:10px;}
+  .erow .nm{display:flex;flex-direction:column;padding-bottom:13px;}
+  .erow .nm b{font-size:13px;font-weight:600;white-space:nowrap;}
+  .erow .nm i{font-style:normal;font-size:10.5px;color:var(--ink3);white-space:nowrap;}
+  .iw{position:relative;}
+  .iw input{
+    width:100%;height:46px;padding:0 12px;font-size:17px;font-weight:600;
+    font-variant-numeric:tabular-nums;color:var(--ink);background:#fbfcfe;
+    border:1px solid var(--line);border-radius:11px;outline:none;transition:.15s;
+    -webkit-appearance:none;appearance:none;
+  }
+  input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  input[type=number]{-moz-appearance:textfield;}
+  .iw input:focus{border-color:var(--brand2);background:#fff;box-shadow:0 0 0 3px rgba(21,148,112,.14);}
+  .co{
+    text-align:right;padding-bottom:12px;font-variant-numeric:tabular-nums;line-height:1.25;
+  }
+  .co b{display:block;font-size:14px;font-weight:700;color:var(--brand);}
+  .co i{font-style:normal;font-size:10px;color:var(--ink3);}
+
+  .seg{display:flex;gap:5px;background:#f1f5fa;border-radius:11px;padding:4px;margin-bottom:14px;}
+  .seg div{flex:1;text-align:center;padding:9px 4px;border-radius:8px;font-size:12.5px;color:var(--ink2);cursor:pointer;transition:.15s;user-select:none;}
+  .seg div.on{background:#fff;color:var(--brand);font-weight:600;box-shadow:0 1px 3px rgba(15,27,45,.12);}
+
+  .hero{
+    background:linear-gradient(150deg,#0b3d2e 0%,#0f6b4f 55%,#159470 100%);
+    color:#fff;border-radius:12px;padding:16px;position:relative;overflow:hidden;
+  }
+  .hero::after{content:"";position:absolute;right:-36px;top:-36px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.07);}
+  .hero .k{font-size:12px;opacity:.85;}
+  .hero .v{font-size:40px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.8px;margin:1px 0;}
+  .hero .v small{font-size:15px;font-weight:500;margin-left:5px;opacity:.92;}
+  .hero .s{font-size:12px;opacity:.85;}
+
+  .mets{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px;}
+  .met{background:#f6faf8;border:1px solid var(--line);border-radius:10px;padding:9px 11px;}
+  .met .k{display:block;font-size:11px;color:var(--ink3);}
+  .met .v{display:block;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:1px;}
+  .met .v small{font-size:11px;font-weight:500;color:var(--ink2);margin-left:3px;}
+
+  .step{display:flex;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);}
+  .step:last-child{border-bottom:none;padding-bottom:0;}
+  .step .n{flex:0 0 18px;height:18px;border-radius:6px;background:var(--soft);color:var(--brand);font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:2px;}
+  .step .t{font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums;line-height:1.55;}
+  .step .t b{color:var(--ink);font-weight:600;}
+
+  .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;}
+  th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12.5px;}
+  th:first-child,td:first-child{text-align:left;}
+  thead th{font-size:11.5px;font-weight:600;color:var(--ink2);background:#f6faf8;}
+  tbody tr:last-child td{border-bottom:none;font-weight:700;}
+  .bar{display:inline-block;height:5px;border-radius:3px;background:var(--brand);vertical-align:middle;margin-right:6px;}
+
+  .f{margin-bottom:10px;}
+  .f label{display:block;font-size:12px;color:var(--ink2);margin-bottom:4px;}
+  .f label em{font-style:normal;color:var(--ink3);font-size:10.5px;}
+  .f .iw input{height:40px;font-size:15px;}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+
+  details.adv{margin-top:8px;}
+  details.adv summary{
+    list-style:none;cursor:pointer;display:flex;align-items:center;gap:9px;
+    background:linear-gradient(180deg,#f5fbf8,#eaf6f0);
+    border:1px solid #cbe8dc;border-radius:12px;padding:10px 12px;transition:.15s;
+  }
+  details.adv summary::-webkit-details-marker{display:none;}
+  details.adv summary:active{background:#e2f3ea;}
+  details.adv[open] summary{border-color:var(--brand2);background:#e6f5ee;border-bottom-left-radius:0;border-bottom-right-radius:0;}
+  .sum-ico{
+    width:26px;height:26px;flex:0 0 auto;border-radius:8px;background:#d3ece0;color:var(--brand);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .sum-t{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;}
+  .sum-t b{font-size:13px;font-weight:700;color:var(--ink);line-height:1.35;}
+  .sum-t i{
+    font-style:normal;font-size:10.5px;color:#5c7a6e;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;line-height:1.5;
+  }
+  .sum-go{
+    flex:0 0 auto;font-size:11px;font-weight:600;color:var(--brand);background:#fff;
+    border:1px solid #cbe8dc;border-radius:999px;padding:3px 9px;white-space:nowrap;
+  }
+  details.adv summary::after{content:"›";transition:.2s;font-size:16px;color:var(--brand);line-height:1;}
+  details.adv[open] summary::after{transform:rotate(90deg);}
+  details.adv .body{padding:12px 0 0;}
+
+  .btns{display:flex;gap:8px;margin-top:12px;}
+  .btn{flex:1;border:none;border-radius:11px;height:46px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;transition:.15s;}
+  .btn.p{background:var(--brand);color:#fff;}
+  .btn.p:active{background:#0b5440;}
+  .btn.g{background:#fff;border:1px solid var(--line);color:var(--ink2);}
+  .btn.g:active{border-color:var(--brand2);color:var(--brand);}
+
+  .note{font-size:12px;color:var(--ink3);line-height:1.85;}
+  .note b{color:var(--ink2);}
+  footer{max-width:1060px;margin:16px auto 0;padding:0 16px;font-size:11px;color:var(--ink3);text-align:center;}
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);
+    background:rgba(15,27,45,.92);color:#fff;font-size:13px;padding:9px 18px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:.22s;z-index:99;white-space:nowrap;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">CO₂</div>
+  <div class="ttl">
+    <h1>能源碳排放计算器</h1>
+    <span>电力 / 天然气 / 柴油 / 汽油 · 碳排与折标煤</span>
+  </div>
+  <div class="now">
+    <b id="topT">3,051</b>
+    <i>t-CO₂</i>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+
+    <!-- 输入 -->
+    <section class="card c-in">
+      <h2>用能实物量<span class="hint">改完自动算</span></h2>
+
+      <div class="erow">
+        <span class="nm"><b>电力</b><i>万kWh</i></span>
+        <span class="iw"><input type="number" id="q_elec" value="100" min="0" step="1" inputmode="decimal" /></span>
+        <span class="co"><b id="c_elec">441.9</b><i>t-CO₂</i></span>
+      </div>
+      <div class="erow">
+        <span class="nm"><b>天然气</b><i>万m³</i></span>
+        <span class="iw"><input type="number" id="q_gas" value="100" min="0" step="1" inputmode="decimal" /></span>
+        <span class="co"><b id="c_gas">1,994</b><i>t-CO₂</i></span>
+      </div>
+      <div class="erow">
+        <span class="nm"><b>柴油</b><i>t</i></span>
+        <span class="iw"><input type="number" id="q_diesel" value="100" min="0" step="1" inputmode="decimal" /></span>
+        <span class="co"><b id="c_diesel">316.3</b><i>t-CO₂</i></span>
+      </div>
+      <div class="erow" style="margin-bottom:4px;">
+        <span class="nm"><b>汽油</b><i>t</i></span>
+        <span class="iw"><input type="number" id="q_gasoline" value="100" min="0" step="1" inputmode="decimal" /></span>
+        <span class="co"><b id="c_gasoline">298.8</b><i>t-CO₂</i></span>
+      </div>
+
+      <details class="adv">
+        <summary>
+          <span class="sum-ico">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6 1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.2.5.66.86 1.2.96H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </span>
+          <span class="sum-t">
+            <b>排放因子 / 热值 / 折标系数</b>
+            <i id="advSum">电力 4.419 · 折标 1.229 / 2.808 · 气 12.128 · 柴 1.4571 · 汽 1.4714</i>
+          </span>
+          <span class="sum-go">调整</span>
+        </summary>
+        <div class="body">
+          <div class="two">
+            <div class="f">
+              <label>电力排放因子 <em>t-CO₂/万kWh</em></label>
+              <span class="iw"><input type="number" id="f_elec" value="4.419" step="0.001" inputmode="decimal" /></span>
+            </div>
+            <div class="f">
+              <label>电力折标·当量 <em>tce/万kWh</em></label>
+              <span class="iw"><input type="number" id="k_elec" value="1.229" step="0.001" inputmode="decimal" /></span>
+            </div>
+            <div class="f">
+              <label>电力折标·等价 <em>tce/万kWh</em></label>
+              <span class="iw"><input type="number" id="kv_elec" value="2.808" step="0.001" inputmode="decimal" /></span>
+            </div>
+            <div class="f">
+              <label>天然气折标 <em>tce/万m³</em></label>
+              <span class="iw"><input type="number" id="k_gas" value="12.128" step="0.001" inputmode="decimal" /></span>
+            </div>
+            <div class="f">
+              <label>天然气热值 <em>MJ/m³</em></label>
+              <span class="iw"><input type="number" id="h_gas" value="35.544" step="0.001" inputmode="decimal" /></span>
+            </div>
+            <div class="f">
+              <label>天然气因子 <em>g-CO₂/MJ</em></label>
+              <span class="iw"><input type="number" id="f_gas" value="56.1" step="0.01" inputmode="decimal" /></span>
+            </div>
+            <div class="f">
+              <label>柴油折标 <em>tce/t</em></label>
+              <span class="iw"><input type="number" id="k_diesel" value="1.4571" step="0.0001" inputmode="decimal" /></span>
+            </div>
+            <div class="f">
+              <label>柴油热值 <em>MJ/t</em></label>
+              <span class="iw"><input type="number" id="h_diesel" value="42705" step="1" inputmode="decimal" /></span>
+            </div>
+            <div class="f">
+              <label>柴油因子 <em>g-CO₂/MJ</em></label>
+              <span class="iw"><input type="number" id="f_diesel" value="74.07" step="0.01" inputmode="decimal" /></span>
+            </div>
+            <div class="f">
+              <label>汽油折标 <em>tce/t</em></label>
+              <span class="iw"><input type="number" id="k_gasoline" value="1.4714" step="0.0001" inputmode="decimal" /></span>
+            </div>
+            <div class="f">
+              <label>汽油热值 <em>MJ/t</em></label>
+              <span class="iw"><input type="number" id="h_gasoline" value="43124" step="1" inputmode="decimal" /></span>
+            </div>
+            <div class="f">
+              <label>汽油因子 <em>g-CO₂/MJ</em></label>
+              <span class="iw"><input type="number" id="f_gasoline" value="69.3" step="0.01" inputmode="decimal" /></span>
+            </div>
+          </div>
+          <div class="f" style="margin-top:2px;">
+            <label>等价折标口径 <em>点击快捷填入上方「电力折标·等价」</em></label>
+            <div class="seg" style="margin-bottom:0;">
+              <div class="on" id="eqGZ">广州 2.808</div>
+              <div id="eqGD">广东 2.8534</div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="btns">
+        <button class="btn p" id="btnCopy">复制结果</button>
+        <button class="btn g" id="btnReset">清零重填</button>
+      </div>
+    </section>
+
+    <!-- 结果 -->
+    <section class="card c-res">
+      <h2>计算结果<span class="hint" id="asof">4 项能源</span></h2>
+      <div class="hero">
+        <div class="k">碳排放合计</div>
+        <div class="v" id="rT">3,051<small>t-CO₂</small></div>
+        <div class="s" id="rS">= 441.9 + 1,994.0 + 316.3 + 298.8</div>
+      </div>
+      <div class="mets">
+        <div class="met"><span class="k">折标煤（当量值）</span><span class="v" id="rE">1,629<small>tce</small></span></div>
+        <div class="met"><span class="k">折标煤（等价值）</span><span class="v" id="rV">1,786<small>tce</small></span></div>
+        <div class="met"><span class="k">电力碳排放占比</span><span class="v" id="rPe">14.5<small>%</small></span></div>
+        <div class="met"><span class="k">化石燃料碳排放</span><span class="v" id="rF">2,609<small>t-CO₂</small></span></div>
+      </div>
+    </section>
+
+    <!-- 明细 -->
+    <section class="card c-detail">
+      <h2>分品种明细<span class="hint">占比 · 折标</span></h2>
+      <div class="tw"><table id="detTable"></table></div>
+    </section>
+
+    <!-- 计算过程 -->
+    <section class="card c-step">
+      <h2>计算过程<span class="hint">可核对</span></h2>
+      <div id="steps"></div>
+    </section>
+
+    <!-- 口径 -->
+    <section class="card c-note">
+      <h2>口径与来源</h2>
+      <div class="note">
+        <b>电力</b>：4.419 t-CO₂/万kWh，取自《关于发布2023年电力二氧化碳排放因子的公告》。<br />
+        <b>天然气</b>：56.10 g-CO₂/MJ；热值按当地实测取值（默认 35.544 MJ/m³），简化为 19.94 t-CO₂/万m³。<br />
+        <b>柴油 / 汽油</b>：74.07 / 69.30 g-CO₂/MJ，热值 42,705 / 43,124 MJ/t，取自 GB/T 2589-2020；简化因子 3.163 / 2.988 t-CO₂/t。<br />
+        <b>折标系数</b>：电力 1.229（当量）／2.808（等价值，广州市 2025 统计年鉴）／2.8534（等价值，广东 2025 统计年鉴）；天然气 12.128 tce/万m³、柴油 1.4571、汽油 1.4714 tce/t。<br />
+        <b>算式</b>：气体与油品 碳排放 = 实物量 × 低位热值 × 排放因子 ÷ 10⁶；电力 碳排放 = 实物量 × 电力排放因子。
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>可离线使用，无需联网 · 依据上传的《能源碳排放计算表》口径编制 · 正式报告请以最新公告因子与实测热值为准</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+var $ = function(id){ return document.getElementById(id); };
+function num(id, def){ var v = parseFloat($(id).value); return isFinite(v) ? v : def; }
+function nf(x){
+  if(!isFinite(x)) x = 0;
+  var s = (Math.round(x * 10000) / 10000).toString();
+  return s;
+}
+function fmt(n, d){
+  if(!isFinite(n)) n = 0;
+  d = (d === undefined) ? 0 : d;
+  return n.toLocaleString('zh-CN', {minimumFractionDigits:d, maximumFractionDigits:d});
+}
+var tt;
+function toast(m){ var t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(function(){ t.classList.remove('on'); }, 1500); }
+
+var S = { eq:'gz' };
+
+function params(){
+  return {
+    f_elec: num('f_elec', 4.419),
+    k_elec: num('k_elec', 1.229),
+    kv_elec: num('kv_elec', 2.808),
+    k_gas: num('k_gas', 12.128),
+    k_diesel: num('k_diesel', 1.4571),
+    k_gasoline: num('k_gasoline', 1.4714),
+    h_gas: num('h_gas', 35.544),
+    f_gas: num('f_gas', 56.1),
+    h_diesel: num('h_diesel', 42705),
+    f_diesel: num('f_diesel', 74.07),
+    h_gasoline: num('h_gasoline', 43124),
+    f_gasoline: num('f_gasoline', 69.3)
+  };
+}
+
+function compute(){
+  var p = params();
+  var items = [
+    {key:'elec',     name:'电力',   unit:'万kWh', qty:num('q_elec',0),     type:'e',  ef:p.f_elec,                                  k:p.k_elec,     kv:p.kv_elec},
+    {key:'gas',      name:'天然气', unit:'万m³',  qty:num('q_gas',0),      type:'f',  h:p.h_gas,      ef:p.f_gas,      u:10000,     k:p.k_gas,      kv:p.k_gas},
+    {key:'diesel',   name:'柴油',   unit:'t',     qty:num('q_diesel',0),   type:'f',  h:p.h_diesel,   ef:p.f_diesel,   u:1,         k:p.k_diesel,   kv:p.k_diesel},
+    {key:'gasoline', name:'汽油',   unit:'t',     qty:num('q_gasoline',0), type:'f',  h:p.h_gasoline, ef:p.f_gasoline, u:1,         k:p.k_gasoline, kv:p.k_gasoline}
+  ];
+  items.forEach(function(it){
+    it.co2 = (it.type === 'e')
+      ? it.qty * it.ef
+      : it.qty * it.u * it.h * it.ef / 1000000;
+    it.tce = it.qty * it.k;
+    it.tceV = it.qty * it.kv;
+  });
+  var total = items.reduce(function(a,b){ return a + b.co2; }, 0);
+  var tceE = items.reduce(function(a,b){ return a + b.tce; }, 0);
+  var tceV = items.reduce(function(a,b){ return a + b.tceV; }, 0);
+  return { items: items, total: total, tceE: tceE, tceV: tceV, p: p };
+}
+
+function render(){
+  var r = compute();
+
+  r.items.forEach(function(it){
+    $('c_' + it.key).textContent = fmt(it.co2, it.co2 >= 100 ? 0 : 1);
+  });
+
+  $('topT').textContent = fmt(r.total, 0);
+  $('rT').innerHTML = fmt(r.total, 0) + '<small>t-CO₂</small>';
+  $('rS').textContent = '= ' + r.items.map(function(i){ return fmt(i.co2, 1); }).join(' + ');
+  $('rE').innerHTML = fmt(r.tceE, 0) + '<small>tce</small>';
+  $('rV').innerHTML = fmt(r.tceV, 0) + '<small>tce</small>';
+
+  var elec = r.items[0].co2;
+  $('rPe').innerHTML = fmt(r.total > 0 ? elec / r.total * 100 : 0, 1) + '<small>%</small>';
+  $('rF').innerHTML = fmt(r.total - elec, 0) + '<small>t-CO₂</small>';
+  $('asof').textContent = '4 项能源 · 等价 ' + nf(r.p.kv_elec) + ' tce/万kWh';
+  $('advSum').textContent = '电力 ' + nf(r.p.f_elec) + ' · 折标 ' + nf(r.p.k_elec) + ' / ' + nf(r.p.kv_elec) +
+    ' · 气 ' + nf(r.p.k_gas) + ' · 柴 ' + nf(r.p.k_diesel) + ' · 汽 ' + nf(r.p.k_gasoline);
+
+  /* 明细表 */
+  var h = '<thead><tr><th>品种</th><th>实物量</th><th>碳排放 t</th><th>占比</th><th>当量 tce</th></tr></thead><tbody>';
+  var maxPct = 100;
+  r.items.forEach(function(it){
+    var pct = r.total > 0 ? it.co2 / r.total * 100 : 0;
+    var w = Math.max(2, Math.round(pct / maxPct * 58));
+    h += '<tr><td>' + it.name + '</td><td>' + fmt(it.qty, 0) + ' ' + it.unit + '</td><td>' + fmt(it.co2, 1) +
+         '</td><td><span class="bar" style="width:' + w + 'px"></span>' + fmt(pct, 1) + '%</td><td>' + fmt(it.tce, 0) + '</td></tr>';
+  });
+  h += '<tr><td>合计</td><td>—</td><td>' + fmt(r.total, 1) + '</td><td>100%</td><td>' + fmt(r.tceE, 0) + '</td></tr></tbody>';
+  $('detTable').innerHTML = h;
+
+  /* 计算过程 */
+  var s = '', n = 0;
+  r.items.forEach(function(it){
+    if (it.qty <= 0) return;
+    n++;
+    var expr = (it.type === 'e')
+      ? fmt(it.qty, 0) + ' 万kWh × ' + it.ef + ' t-CO₂/万kWh = <b>' + fmt(it.co2, 1) + ' t-CO₂</b>'
+      : fmt(it.qty, 0) + ' ' + it.unit + ' × ' + (it.u === 10000 ? '10,000 m³/万m³ × ' : '') +
+        nf(it.h) + ' MJ/' + (it.key === 'gas' ? 'm³' : 't') + ' × ' + it.ef + ' g/MJ ÷ 10⁶ = <b>' + fmt(it.co2, 1) + ' t-CO₂</b>';
+    s += '<div class="step"><span class="n">' + n + '</span><span class="t">' + it.name + '：' + expr + '</span></div>';
+  });
+  if (!n) s = '<div class="step"><span class="t">请先填写用能实物量</span></div>';
+  s += '<div class="step"><span class="n">Σ</span><span class="t">合计：<b>' + fmt(r.total, 1) + ' t-CO₂</b>，折标煤 <b>' +
+       fmt(r.tceE, 0) + ' tce</b>（当量）／' + fmt(r.tceV, 0) + ' tce（等价值）</span></div>';
+  $('steps').innerHTML = s;
+}
+
+/* 事件 */
+var ids = ['q_elec','q_gas','q_diesel','q_gasoline','f_elec','k_elec','kv_elec','k_gas','k_diesel','k_gasoline','h_gas','f_gas','h_diesel','f_diesel','h_gasoline','f_gasoline'];
+ids.forEach(function(id){
+  $(id).addEventListener('input', render);
+  $(id).addEventListener('change', render);
+});
+
+$('eqGZ').addEventListener('click', function(){
+  $('kv_elec').value = 2.808; this.classList.add('on'); $('eqGD').classList.remove('on'); render();
+});
+$('eqGD').addEventListener('click', function(){
+  $('kv_elec').value = 2.8534; this.classList.add('on'); $('eqGZ').classList.remove('on'); render();
+});
+$('kv_elec').addEventListener('input', function(){
+  $('eqGZ').classList.remove('on'); $('eqGD').classList.remove('on');
+});
+
+$('btnReset').addEventListener('click', function(){
+  ['q_elec','q_gas','q_diesel','q_gasoline'].forEach(function(id){ $(id).value = 0; });
+  render(); toast('已清零');
+});
+
+$('btnCopy').addEventListener('click', function(){
+  var r = compute();
+  var lines = ['能源碳排放计算'];
+  r.items.forEach(function(it){
+    lines.push(it.name + '：' + fmt(it.qty, 2) + ' ' + it.unit + ' → ' + fmt(it.co2, 1) + ' t-CO₂，' + fmt(it.tce, 0) + ' tce');
+  });
+  lines.push('碳排放合计：' + fmt(r.total, 1) + ' t-CO₂');
+  lines.push('折标煤：' + fmt(r.tceE, 0) + ' tce（当量）／' + fmt(r.tceV, 0) + ' tce（等价值）');
+  var txt = lines.join('\n');
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ toast('已复制'); }, function(){ fb(txt); });
+  } else { fb(txt); }
+});
+function fb(txt){
+  var ta = document.createElement('textarea');
+  ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast('已复制'); } catch(e){ toast('请长按选择复制'); }
+  document.body.removeChild(ta);
+}
+
+render();
+</script>
+</body>
+</html>
